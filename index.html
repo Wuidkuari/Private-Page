@@ -25,7 +25,7 @@
   header h1{font-size:24px;font-weight:700;letter-spacing:.3px;line-height:1.35}
   header h1 .title-date{color:var(--muted);font-size:14px;font-weight:400;margin-left:4px;letter-spacing:0}
 
-  .layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+  .layout{display:grid;grid-template-columns:1fr 310px;gap:20px;align-items:start}
   @media (max-width:820px){.layout{grid-template-columns:1fr}}
 
   /* ===== 主播放区 ===== */
@@ -33,7 +33,16 @@
     background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
     padding:20px;display:flex;flex-direction:column;gap:16px;min-height:360px;
   }
-  .stage .now-title{font-size:17px;font-weight:600;line-height:1.4}
+  .stage .now-title{
+    font-size:17px;font-weight:600;line-height:1.4;
+    display:flex;align-items:center;gap:8px;min-width:0;
+  }
+  .stage .now-title .now-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .stage-panels{display:flex;flex-direction:column;flex:1}
+  .stage-panel{display:none;flex-direction:column;gap:16px;flex:1}
+  .stage-panel.is-current{display:flex}
+
   .media-box{
     flex:1;display:flex;align-items:center;justify-content:center;
     background:#000;border-radius:12px;overflow:hidden;min-height:260px;
@@ -49,6 +58,29 @@
   .media-box video{width:100%;max-height:480px;display:block}
   .media-box img{width:100%;height:100%;object-fit:contain;display:block}
   .placeholder{color:var(--muted);font-size:14px;padding:40px;text-align:center}
+
+  /* ===== 后台播放迷你条 ===== */
+  .mini-bar{
+    display:none;align-items:center;justify-content:space-between;gap:12px;
+    padding:9px 12px;border-radius:10px;
+    background:#151b26;border:1px solid #2b3850;
+  }
+  .mini-bar.show{display:flex}
+  .mini-info{
+    display:flex;align-items:center;gap:8px;min-width:0;flex:1;
+    font-size:13px;color:var(--text);cursor:pointer;
+  }
+  .mini-dot{
+    width:7px;height:7px;border-radius:50%;background:#7ee0a3;flex:none;
+    box-shadow:0 0 8px rgba(126,224,163,.7);
+  }
+  .mini-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-ops{display:flex;align-items:center;gap:6px;flex:none}
+  .mini-btn{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;transition:.15s;
+  }
+  .mini-btn:hover{border-color:var(--accent);color:#fff}
 
   /* ===== 滚动歌词 ===== */
   .lyric-box{
@@ -68,22 +100,35 @@
   .lyric-line.active{color:var(--text);opacity:1;font-weight:500;transform:scale(1.03)}
   .lyric-line .sub{font-size:12.5px;margin-top:2px;font-weight:400;opacity:.82}
 
+  /* ===== 素材类型符号 ===== */
+  .type-icon{
+    width:26px;height:26px;border-radius:7px;flex:none;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:#2a2f3b;color:var(--muted);
+  }
+  .type-icon svg{width:14px;height:14px;display:block}
+  .type-icon.audio{color:#7ee0a3;background:rgba(126,224,163,.12)}
+  .type-icon.image{color:#8ec5ff;background:rgba(142,197,255,.12)}
+  .type-icon.video{color:#ffb86b;background:rgba(255,184,107,.12)}
+
   /* ===== 列表 ===== */
   .playlist{
     background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
     padding:12px;display:flex;flex-direction:column;gap:8px;max-height:520px;overflow-y:auto;
   }
   .item{
-    display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
     background:var(--panel-2);border:1px solid transparent;cursor:pointer;transition:.15s;
   }
   .item:hover{border-color:var(--border)}
   .item.active{border-color:var(--accent);background:#263046}
+  .item.is-playing .type-icon{box-shadow:0 0 0 1.5px rgba(126,224,163,.55)}
   .item .thumb{
     width:46px;height:46px;border-radius:8px;background:#12151b;flex:none;overflow:hidden;
-    display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);
   }
   .item .thumb img{width:100%;height:100%;object-fit:cover}
+  .item .thumb svg{width:20px;height:20px;opacity:.7}
   .item .meta{flex:1;min-width:0}
   .item .meta .t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -146,8 +191,17 @@
   <div class="layout">
     <section class="stage">
       <div class="now-title" id="nowTitle"></div>
-      <div class="media-box" id="mediaBox"></div>
-      <div class="lyric-box" id="lyricBox" style="display:none"></div>
+      <div class="stage-panels" id="stagePanels"></div>
+      <div class="mini-bar" id="miniBar">
+        <div class="mini-info" id="miniJump">
+          <span class="mini-dot"></span>
+          <span class="mini-name" id="miniName"></span>
+        </div>
+        <div class="mini-ops">
+          <button class="mini-btn" id="miniPauseBtn">暂停</button>
+          <button class="mini-btn" id="miniBackBtn">回到播放</button>
+        </div>
+      </div>
     </section>
 
     <aside class="playlist" id="playlist"></aside>
@@ -160,33 +214,38 @@
 </div>
 
 <script>
-const CONFIG = {
-  siteTitle: "Happy Birthday to 川之酒",
-  siteDate: "(26.12.19)",
-  accessHash: "59710c",
-  list: [
-    {
-      type: "audio",
-      title: "日々の影(feat. Wuiduari for 川之酒)",
-      file: "assets/For u.pri",
-      mime: "audio/mpeg",
-      cover: "assets/cov.pri",
-      lyric: "assets/For u_lrc.pri",
-      lyricOffset: 0.5
-    }
-  ],
-  // 留言频道：按时间顺序往后追加即可，页面会自动倒序显示（最新在最上方）
-  channelTitle: "留言频道",
-  messages: [
-    { author: "Wuiduari", time: "26.12.19", content: "Happy Birthday to 川之酒。" },
-    { author: "Wuiduari", time: "26.12.19", content: "生日快乐！我这次准备的不够好，希望你能喜欢我的这份心意，我可以编辑这里的网页，或许之后再回到这里，会有新东西喵~" }
-  ]
-};
+const ACCESS_HASH = /* __ACCESS_HASH_START__ */"59710c"/* __ACCESS_HASH_END__ */;
+const CONFIG_FILE = "assets/config.pri";
+
+let CONFIG = { siteTitle: "", siteDate: "", channelTitle: "留言频道", list: [], messages: [] };
+let aesKey = null;
 
 function hashStr(s){
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
   return h.toString(16);
+}
+
+async function deriveAesKey(passphrase){
+  const raw = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode("Private-Page-v1:" + passphrase)
+  );
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+}
+
+async function fetchDecryptedBuffer(file){
+  const resp = await fetch(file, { cache: "no-cache" });
+  if (!resp.ok) throw new Error("HTTP " + resp.status);
+  const buf = await resp.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  if (u8.length >= 32 && u8[0] === 0x50 && u8[1] === 0x52 && u8[2] === 0x49 && u8[3] === 0x31) {
+    if (!aesKey) throw new Error("Missing key");
+    const iv = u8.slice(4, 16);
+    const cipher = u8.slice(16);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, cipher);
+  }
+  return buf;
 }
 
 const DEFAULT_MIME = {
@@ -195,35 +254,67 @@ const DEFAULT_MIME = {
   image: "image/jpeg"
 };
 
-const gate        = document.getElementById("gate");
-const gateErr     = document.getElementById("gateErr");
-const keyInput    = document.getElementById("keyInput");
-const app         = document.getElementById("app");
-const playlistEl  = document.getElementById("playlist");
-const mediaBox    = document.getElementById("mediaBox");
-const lyricBox    = document.getElementById("lyricBox");
-const nowTitle    = document.getElementById("nowTitle");
-const channelEl   = document.getElementById("channel");
-const channelTitle= document.getElementById("channelTitle");
-const channelList = document.getElementById("channelList");
+const TYPE_LABEL = {
+  audio: "音频",
+  video: "视频",
+  image: "图片"
+};
+
+const TYPE_SVG = {
+  audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>',
+  image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none"/><path d="M21 16l-5-5-6 6-2.5-2.5L3 19"/></svg>'
+};
+
+function createTypeIcon(type){
+  const t = TYPE_SVG[type] ? type : "audio";
+  const span = document.createElement("span");
+  span.className = "type-icon " + t;
+  span.title = TYPE_LABEL[t] || t;
+  span.innerHTML = TYPE_SVG[t];
+  return span;
+}
+
+const gate         = document.getElementById("gate");
+const gateErr      = document.getElementById("gateErr");
+const keyInput     = document.getElementById("keyInput");
+const app          = document.getElementById("app");
+const playlistEl   = document.getElementById("playlist");
+const stagePanels  = document.getElementById("stagePanels");
+const nowTitle     = document.getElementById("nowTitle");
+const miniBar      = document.getElementById("miniBar");
+const miniName     = document.getElementById("miniName");
+const miniJump     = document.getElementById("miniJump");
+const miniPauseBtn = document.getElementById("miniPauseBtn");
+const miniBackBtn  = document.getElementById("miniBackBtn");
+const channelEl    = document.getElementById("channel");
+const channelTitle = document.getElementById("channelTitle");
+const channelList  = document.getElementById("channelList");
 
 let displayList = [];
-let currentIndex = -1;
-let mainObjUrl = null;
-let coverObjUrl = null;
-let lyricAbort = 0;
-let userScrollUntil = 0;
-
-["wheel", "touchstart", "pointerdown"].forEach(ev => {
-  lyricBox.addEventListener(ev, () => { userScrollUntil = Date.now() + 3000; }, { passive: true });
-});
+let viewingIndex = -1;
+let playingIndex = -1;
+let playingNode = null;
+const panelCache = new Map();
 
 /* ---------- 门禁 ---------- */
-function tryUnlock(key){
-  if (hashStr(key || "") === CONFIG.accessHash) {
-    unlock();
-  } else {
+async function tryUnlock(key){
+  if (hashStr(key || "") !== ACCESS_HASH) {
     gateErr.textContent = (key ? "密钥无效" : "请输入密钥");
+    return;
+  }
+  if (!window.crypto || !crypto.subtle) {
+    gateErr.textContent = "请在 HTTPS 或本地服务下访问";
+    return;
+  }
+  gateErr.textContent = "";
+  try {
+    aesKey = await deriveAesKey(key);
+    const cfgBuf = await fetchDecryptedBuffer(CONFIG_FILE);
+    CONFIG = JSON.parse(new TextDecoder("utf-8").decode(cfgBuf));
+    unlock();
+  } catch (err) {
+    gateErr.textContent = "内容加载失败";
   }
 }
 
@@ -232,17 +323,20 @@ function unlock(){
   app.style.display = "";
 
   const titleEl = document.getElementById("siteTitle");
-  titleEl.innerHTML = escapeHtml(CONFIG.siteTitle) +
+  titleEl.innerHTML = escapeHtml(CONFIG.siteTitle || "") +
     (CONFIG.siteDate ? ' <span class="title-date">' + escapeHtml(CONFIG.siteDate) + '</span>' : '');
-  document.title = CONFIG.siteTitle + (CONFIG.siteDate ? " " + CONFIG.siteDate : "");
+  document.title = (CONFIG.siteTitle || "Private Page") + (CONFIG.siteDate ? " " + CONFIG.siteDate : "");
 
-  // 过滤掉已作为封面的图片，避免在右侧列表重复出现
-  const coverSet = new Set(CONFIG.list.map(x => x.cover).filter(Boolean));
-  displayList = CONFIG.list.filter(item => !(item.type === "image" && coverSet.has(item.file)));
+  // 过滤掉已作为封面的图片，并倒序展示（最新提交的素材位于最上方）
+  const list = Array.isArray(CONFIG.list) ? CONFIG.list : [];
+  const coverSet = new Set(list.map(x => x.cover).filter(Boolean));
+  displayList = list
+    .filter(item => !(item.type === "image" && coverSet.has(item.file)))
+    .reverse();
 
   renderList();
   renderChannel();
-  if (displayList.length) playItem(0);
+  if (displayList.length) viewItem(0, true);
 }
 
 document.getElementById("keyBtn").addEventListener("click", () => {
@@ -250,6 +344,16 @@ document.getElementById("keyBtn").addEventListener("click", () => {
 });
 keyInput.addEventListener("keydown", e => {
   if (e.key === "Enter") document.getElementById("keyBtn").click();
+});
+
+miniJump.addEventListener("click", () => {
+  if (playingIndex >= 0) viewItem(playingIndex, false);
+});
+miniBackBtn.addEventListener("click", () => {
+  if (playingIndex >= 0) viewItem(playingIndex, false);
+});
+miniPauseBtn.addEventListener("click", () => {
+  if (playingNode) playingNode.pause();
 });
 
 (function initGate(){
@@ -271,22 +375,25 @@ function renderList(){
     const thumb = document.createElement("div");
     thumb.className = "thumb";
     const thumbSrc = item.cover || (item.type === "image" ? item.file : null);
+    const fallbackSvg = TYPE_SVG[item.type] || TYPE_SVG.audio;
     if (thumbSrc) {
       loadImageObjectURL(thumbSrc).then(url => {
         const img = document.createElement("img");
         img.src = url; img.alt = "";
         thumb.appendChild(img);
-      }).catch(() => { thumb.textContent = item.type === "video" ? "▶" : "♪"; });
+      }).catch(() => { thumb.innerHTML = fallbackSvg; });
     } else {
-      thumb.textContent = item.type === "video" ? "▶" : "♪";
+      thumb.innerHTML = fallbackSvg;
     }
 
     const meta = document.createElement("div");
     meta.className = "meta";
     meta.innerHTML = `<div class="t">${escapeHtml(item.title)}</div>`;
 
-    el.append(thumb, meta);
-    el.addEventListener("click", () => playItem(i));
+    const icon = createTypeIcon(item.type);
+
+    el.append(thumb, meta, icon);
+    el.addEventListener("click", () => viewItem(i, false));
     playlistEl.appendChild(el);
   });
 }
@@ -327,25 +434,19 @@ function renderChannel(){
 
 /* ---------- Blob 加载 ---------- */
 async function fetchObjectURL(file, mime){
-  const resp = await fetch(file);
-  if (!resp.ok) throw new Error("HTTP " + resp.status);
-  const data = await resp.blob();
-  const blob = new Blob([data], { type: mime });
+  const buf = await fetchDecryptedBuffer(file);
+  const blob = new Blob([buf], { type: mime });
   return URL.createObjectURL(blob);
 }
 
 async function loadImageObjectURL(file){
-  const resp = await fetch(file);
-  if (!resp.ok) throw new Error("HTTP " + resp.status);
-  const data = await resp.blob();
-  return URL.createObjectURL(data);
+  const buf = await fetchDecryptedBuffer(file);
+  return URL.createObjectURL(new Blob([buf]));
 }
 
 /* ---------- 歌词加载与解析（兼容网易云 LRC / 双语 / GBK） ---------- */
 async function fetchTextAutoEncoding(file){
-  const resp = await fetch(file);
-  if (!resp.ok) throw new Error("HTTP " + resp.status);
-  const buf = await resp.arrayBuffer();
+  const buf = await fetchDecryptedBuffer(file);
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(buf);
   } catch (_) {
@@ -355,7 +456,6 @@ async function fetchTextAutoEncoding(file){
 
 function parseLrc(raw, extraOffsetSec = 0){
   let text = String(raw || "").replace(/^\uFEFF/, "").trim();
-  // 兼容网易云客户端缓存的整份歌词 JSON（含 lrc.lyric / tlyric.lyric）
   if (text.startsWith("{") && text.endsWith("}")) {
     try {
       const json = JSON.parse(text);
@@ -372,7 +472,6 @@ function parseLrc(raw, extraOffsetSec = 0){
     const line = rawLine.trim();
     if (!line) continue;
 
-    // 网易云部分歌词开头的 JSON 制作信息行：{"t":0,"c":[{"tx":"作词: ..."}]}
     if (line.startsWith("{") && line.endsWith("}")) {
       try {
         const obj = JSON.parse(line);
@@ -412,7 +511,6 @@ function parseLrc(raw, extraOffsetSec = 0){
 
   entries.sort((a, b) => a.time - b.time);
 
-  // 合并相同时间戳的双语行（原文 + 翻译）
   const grouped = [];
   for (const item of entries) {
     const prev = grouped[grouped.length - 1];
@@ -425,24 +523,17 @@ function parseLrc(raw, extraOffsetSec = 0){
   return grouped;
 }
 
-function resetLyrics(){
-  lyricAbort++;
-  lyricBox.style.display = "none";
-  lyricBox.innerHTML = "";
-  lyricBox.scrollTop = 0;
-}
-
-async function attachLyrics(lyricFile, mediaNode, offsetSec = 0){
-  const token = ++lyricAbort;
-  lyricBox.style.display = "none";
-  lyricBox.innerHTML = "";
-  if (!lyricFile || !mediaNode) return;
-
+async function mountLyrics(lyricFile, mediaNode, lyricBox, offsetSec = 0){
+  if (!lyricFile || !mediaNode || !lyricBox) return null;
   try {
     const raw = await fetchTextAutoEncoding(lyricFile);
-    if (token !== lyricAbort) return;
     const parsed = parseLrc(raw, offsetSec);
-    if (!parsed.length) return;
+    if (!parsed.length) return null;
+
+    let userScrollUntil = 0;
+    ["wheel", "touchstart", "pointerdown"].forEach(ev => {
+      lyricBox.addEventListener(ev, () => { userScrollUntil = Date.now() + 3000; }, { passive: true });
+    });
 
     const lineEls = parsed.map(item => {
       const div = document.createElement("div");
@@ -469,54 +560,113 @@ async function attachLyrics(lyricFile, mediaNode, offsetSec = 0){
     lyricBox.scrollTop = 0;
 
     let activeIdx = -1;
-    const sync = () => {
-      if (token !== lyricAbort) return;
+    const sync = (forceScroll = false) => {
       const cur = mediaNode.currentTime + 0.12;
       let idx = -1;
       for (let j = 0; j < parsed.length; j++) {
         if (parsed[j].time <= cur) idx = j;
         else break;
       }
-      if (idx === activeIdx) return;
-      if (activeIdx >= 0 && lineEls[activeIdx]) lineEls[activeIdx].classList.remove("active");
-      activeIdx = idx;
-      if (activeIdx >= 0 && lineEls[activeIdx]) {
+      if (idx !== activeIdx) {
+        if (activeIdx >= 0 && lineEls[activeIdx]) lineEls[activeIdx].classList.remove("active");
+        activeIdx = idx;
+        if (activeIdx >= 0 && lineEls[activeIdx]) lineEls[activeIdx].classList.add("active");
+      }
+      if (activeIdx >= 0 && lineEls[activeIdx] && (forceScroll || Date.now() >= userScrollUntil)) {
         const el = lineEls[activeIdx];
-        el.classList.add("active");
-        if (Date.now() >= userScrollUntil) {
+        if (lyricBox.clientHeight > 0) {
           const target = el.offsetTop - lyricBox.clientHeight / 2 + el.clientHeight / 2;
-          lyricBox.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+          lyricBox.scrollTo({ top: Math.max(0, target), behavior: forceScroll ? "auto" : "smooth" });
         }
       }
     };
 
-    mediaNode.addEventListener("timeupdate", sync);
-    mediaNode.addEventListener("seeked", sync);
-    sync();
+    mediaNode.addEventListener("timeupdate", () => sync(false));
+    mediaNode.addEventListener("seeked", () => sync(true));
+    sync(true);
+    return sync;
   } catch (_) {
-    if (token === lyricAbort) lyricBox.style.display = "none";
+    lyricBox.style.display = "none";
+    return null;
   }
 }
 
-/* ---------- 播放 ---------- */
-async function playItem(i){
+/* ---------- 后台播放状态同步 ---------- */
+function updatePlaybackUI(){
+  const isActivelyPlaying = !!(playingNode && !playingNode.paused && !playingNode.ended);
+  [...playlistEl.children].forEach((c, idx) => {
+    c.classList.toggle("active", idx === viewingIndex);
+    c.classList.toggle("is-playing", isActivelyPlaying && idx === playingIndex);
+  });
+
+  if (isActivelyPlaying && playingIndex >= 0 && playingIndex !== viewingIndex) {
+    miniName.textContent = displayList[playingIndex]?.title || "";
+    miniBar.classList.add("show");
+  } else {
+    miniBar.classList.remove("show");
+  }
+}
+
+function bindMediaEvents(node, idx){
+  node.addEventListener("play", () => {
+    if (playingNode && playingNode !== node && !playingNode.paused) {
+      playingNode.pause();
+    }
+    playingIndex = idx;
+    playingNode = node;
+    updatePlaybackUI();
+  });
+  node.addEventListener("pause", updatePlaybackUI);
+  node.addEventListener("ended", updatePlaybackUI);
+}
+
+/* ---------- 切换展示素材（不中断当前播放） ---------- */
+async function viewItem(i, autoPlay = false){
   const item = displayList[i];
   if (!item) return;
-  currentIndex = i;
+  viewingIndex = i;
 
-  [...playlistEl.children].forEach((c, idx) => c.classList.toggle("active", idx === i));
-  nowTitle.textContent = item.title;
+  nowTitle.innerHTML = "";
+  nowTitle.appendChild(createTypeIcon(item.type));
+  const titleSpan = document.createElement("span");
+  titleSpan.className = "now-text";
+  titleSpan.textContent = item.title;
+  nowTitle.appendChild(titleSpan);
 
+  // 隐藏其他已挂载面板（保留 DOM，确保后台音视频不中断）
+  [...stagePanels.children].forEach(p => {
+    if (p.dataset.failed === "1") p.remove();
+    else p.classList.remove("is-current");
+  });
+
+  if (panelCache.has(i)) {
+    const cached = panelCache.get(i);
+    cached.panel.classList.add("is-current");
+    if (cached.syncLyrics) cached.syncLyrics(true);
+    updatePlaybackUI();
+    return;
+  }
+
+  const panel = document.createElement("div");
+  panel.className = "stage-panel is-current";
+
+  const mediaBox = document.createElement("div");
   mediaBox.className = "media-box";
-  mediaBox.style.background = "";
   mediaBox.innerHTML = '<div class="placeholder">加载中…</div>';
-  resetLyrics();
+
+  const lyricBox = document.createElement("div");
+  lyricBox.className = "lyric-box";
+  lyricBox.style.display = "none";
+
+  panel.append(mediaBox, lyricBox);
+  stagePanels.appendChild(panel);
+
+  const entry = { panel, mediaNode: null, syncLyrics: null };
+  panelCache.set(i, entry);
+  updatePlaybackUI();
 
   try {
     const url = await fetchObjectURL(item.file, mimeOf(item));
-    if (mainObjUrl) URL.revokeObjectURL(mainObjUrl);
-    mainObjUrl = url;
-
     mediaBox.innerHTML = "";
     let node;
 
@@ -526,19 +676,20 @@ async function playItem(i){
       node.controls = true;
       node.src = url;
       if (item.cover) {
-        const cover = document.createElement("img");
-        cover.className = "cover-art";
-        const cUrl = await loadImageObjectURL(item.cover);
-        if (coverObjUrl) URL.revokeObjectURL(coverObjUrl);
-        coverObjUrl = cUrl;
-        cover.src = cUrl;
-        cover.alt = "";
-        mediaBox.appendChild(cover);
+        try {
+          const cover = document.createElement("img");
+          cover.className = "cover-art";
+          cover.alt = "";
+          cover.src = await loadImageObjectURL(item.cover);
+          mediaBox.appendChild(cover);
+        } catch (_) {}
       }
+      bindMediaEvents(node, i);
     } else if (item.type === "video") {
       node = document.createElement("video");
       node.controls = true;
       node.src = url;
+      bindMediaEvents(node, i);
     } else {
       node = document.createElement("img");
       node.src = url;
@@ -546,13 +697,22 @@ async function playItem(i){
       mediaBox.style.background = "#111";
     }
 
-    if (node) mediaBox.appendChild(node);
-    if (item.lyric && (item.type === "audio" || item.type === "video")) {
-      attachLyrics(item.lyric, node, item.lyricOffset || 0);
+    if (node) {
+      entry.mediaNode = node;
+      mediaBox.appendChild(node);
     }
-    if (node && node.play) node.play().catch(() => {});
+    if (item.lyric && (item.type === "audio" || item.type === "video")) {
+      mountLyrics(item.lyric, node, lyricBox, item.lyricOffset || 0).then(syncFn => {
+        entry.syncLyrics = syncFn;
+      });
+    }
+    if (autoPlay && node && node.play && (!playingNode || playingNode.paused)) {
+      node.play().catch(() => {});
+    }
   } catch (err) {
     mediaBox.innerHTML = '<div class="placeholder">加载失败</div>';
+    panel.dataset.failed = "1";
+    panelCache.delete(i);
   }
 }
 
